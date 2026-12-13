@@ -1,0 +1,91 @@
+import pandas as pd
+from tqdm import tqdm
+from pathlib import Path
+from config import (
+    FILTER,
+    FILTER_CRIT,
+    SUM_CRIT,
+    AVG_CRIT,
+    COUNT_CRIT,
+    CSV_FILE_REPORT
+    )
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class OrderAnalyzer:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.processed_files = 0
+        self.failed_files = 0
+
+    def read_file(self):
+        """Собирает все CSV-файлы из указанной папки рекурсивно."""
+        if not self.path.exists():
+            logger.error(f"Папка {self.path} не найдена")
+            return []
+        try:
+            return list(self.path.rglob("*.csv"))
+        except Exception as e:
+            logger.error(f"Возникла ошибка при чтении {self.path}: {e}")
+            return []
+
+    def filter_delivered(self, file_list):
+        """Фильтрация данных по статусу."""
+        filt_data = []
+        if not file_list:
+            logger.error("Список файлов пуст.")
+            return pd.DataFrame()
+        for f in file_list:
+            try:
+                p = pd.read_csv(f)
+                p = p[p[FILTER_CRIT] == FILTER]
+                if not p.empty:
+                    p["file_name"] = f.name
+                    filt_data.append(p)
+                self.processed_files += 1
+            except Exception as e:
+                logger.error(f"Возникла ошибка при чтении файла {f.name}: {e}")
+                self.failed_files += 1
+        if not filt_data:
+            return pd.DataFrame()
+        return pd.concat(filt_data, ignore_index=True)
+
+    def calculate_metrics(self, df):
+        """Расчёт метрик по отфильтрованному DataFrame."""
+        return {
+            "revenue": df[SUM_CRIT].sum(),
+            "avg_check": df[AVG_CRIT].mean(),
+            "count": df[COUNT_CRIT].count(),
+            "file_name": df["file_name"].iloc[0] if not df.empty else None,
+        }
+
+    def writing_in_file(self, data):
+        if not data:
+            logger.error("Нет данных для записи в файл")
+            return
+        try:
+            CSV_FILE_REPORT.parent.mkdir(parents=True, exist_ok=True)
+            pd.DataFrame(data).to_csv(CSV_FILE_REPORT, index=False)
+        except Exception as e:
+            logger.error(
+                f"Возникла ошибка записи данных в файл {CSV_FILE_REPORT}: {e}"
+            )
+
+    def file_processing(self):
+        result = []
+        file_list = self.read_file()
+        df = self.filter_delivered(file_list)
+        logger.info(f"Начинаем обработку папки: {self.path}")
+        if df.empty:
+            logger.error("Нет данных после фильтрации.")
+            return
+
+        for file_name, group in tqdm(df.groupby("file_name"), desc="Обработка: "):
+            tqdm.write(f"Читаю: {file_name}")
+            result.append(self.calculate_metrics(group))
+   
+        logger.info(f"Успешно обработано файлов: {self.processed_files}")
+        logger.info(f"Файлов с ошибками: {self.failed_files}")
+        self.writing_in_file(result)
