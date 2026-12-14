@@ -1,9 +1,10 @@
 import logging
 import sys
-from config import FILE_REPORT
+from config import PATH_LOGS, FILE_LOGS
 
 
 def setup_logger():
+    PATH_LOGS.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter(
         "%(asctime)s - %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
@@ -13,7 +14,7 @@ def setup_logger():
     console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(formatter)
 
-    file_handler = logging.FileHandler(FILE_REPORT, encoding="utf-8")
+    file_handler = logging.FileHandler(PATH_LOGS / FILE_LOGS, encoding="utf-8")
     file_handler.setLevel(logging.ERROR)
     file_handler.setFormatter(formatter)
 

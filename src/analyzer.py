@@ -7,6 +7,7 @@ from config import (
     SUM_CRIT,
     AVG_CRIT,
     COUNT_CRIT,
+    PATH_REPORT,
     CSV_FILE_REPORT
     )
 import logging
@@ -66,8 +67,8 @@ class OrderAnalyzer:
             logger.error("Нет данных для записи в файл")
             return
         try:
-            CSV_FILE_REPORT.parent.mkdir(parents=True, exist_ok=True)
-            pd.DataFrame(data).to_csv(CSV_FILE_REPORT, index=False)
+            PATH_REPORT.mkdir(parents=True, exist_ok=True)
+            pd.DataFrame(data).to_csv(PATH_REPORT / CSV_FILE_REPORT, index=False)
         except Exception as e:
             logger.error(
                 f"Возникла ошибка записи данных в файл {CSV_FILE_REPORT}: {e}"

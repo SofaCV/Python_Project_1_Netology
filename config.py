@@ -3,9 +3,10 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 CSV_FILE_PATH = BASE_DIR / "data"
-CSV_FILE_REPORT = BASE_DIR / "reports" / "summary_report.csv"
-FILE_REPORT = BASE_DIR / "logs" / "errors.log"
-
+PATH_REPORT = BASE_DIR / "reports"
+CSV_FILE_REPORT = "summary_report.csv"
+PATH_LOGS = BASE_DIR / "logs"
+FILE_LOGS = "errors.log"
 # Для функции фильтрации
 FILTER = "Delivered"
 FILTER_CRIT = "status"
