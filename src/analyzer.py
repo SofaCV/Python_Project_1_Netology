@@ -8,8 +8,9 @@ from config import (
     AVG_CRIT,
     COUNT_CRIT,
     PATH_REPORT,
-    CSV_FILE_REPORT
-    )
+    CSV_FILE_REPORT,
+    COUNT_COL
+)
 import logging
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,15 @@ class OrderAnalyzer:
             logger.error(f"Возникла ошибка при чтении {self.path}: {e}")
             return []
 
+    def check_col(self, file, name):
+        if COUNT_COL != len(file.columns):
+            logger.error(
+                f"В файле {name} неправильное количество столбцов: {len(file.columns)} вместо {COUNT_COL}"
+            )
+            self.failed_files += 1
+            return True
+        return False
+
     def filter_delivered(self, file_list):
         """Фильтрация данных по статусу."""
         filt_data = []
@@ -41,6 +51,8 @@ class OrderAnalyzer:
         for f in file_list:
             try:
                 p = pd.read_csv(f)
+                if self.check_col(p, f.name):
+                    continue
                 p = p[p[FILTER_CRIT] == FILTER]
                 if not p.empty:
                     p["file_name"] = f.name

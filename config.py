@@ -19,3 +19,6 @@ AVG_CRIT = "total_amount"
 
 # критерий для подсчета количества
 COUNT_CRIT = "order_id"
+
+# для проверки количества столбцов
+COUNT_COL = 9
