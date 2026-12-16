@@ -45,22 +45,32 @@ class OrderAnalyzer:
                 if not p.empty:
                     p["file_name"] = f.name
                     filt_data.append(p)
-                self.processed_files += 1
             except Exception as e:
                 logger.error(f"Возникла ошибка при чтении файла {f.name}: {e}")
                 self.failed_files += 1
         if not filt_data:
             return pd.DataFrame()
         return pd.concat(filt_data, ignore_index=True)
-
+    
     def calculate_metrics(self, df):
         """Расчёт метрик по отфильтрованному DataFrame."""
-        return {
-            "revenue": df[SUM_CRIT].sum(),
-            "avg_check": df[AVG_CRIT].mean(),
-            "count": df[COUNT_CRIT].count(),
-            "file_name": df["file_name"].iloc[0] if not df.empty else None,
-        }
+        result = {}
+        try:
+            result = {
+                "file_name": df["file_name"].iloc[0],
+                "revenue": df[SUM_CRIT].sum(),
+                "avg_check": df[AVG_CRIT].mean(),
+                "count": df[COUNT_CRIT].count(),
+            }
+            self.processed_files += 1
+        except Exception as e:
+            result = None
+            self.failed_files += 1
+            logger.error(
+                f"При расчете метрик в файле {df['file_name'].iloc[0]} возникла ошибка: {e}"
+            )
+
+        return result
 
     def writing_in_file(self, data):
         if not data:
@@ -75,17 +85,19 @@ class OrderAnalyzer:
             )
 
     def file_processing(self):
+        logger.info(f"Начинаем обработку папки: {self.path}")
         result = []
         file_list = self.read_file()
         df = self.filter_delivered(file_list)
-        logger.info(f"Начинаем обработку папки: {self.path}")
         if df.empty:
             logger.error("Нет данных после фильтрации.")
             return
 
         for file_name, group in tqdm(df.groupby("file_name"), desc="Обработка: "):
             tqdm.write(f"Читаю: {file_name}")
-            result.append(self.calculate_metrics(group))
+            metric = self.calculate_metrics(group)
+            if metric is not None:
+                result.append(metric)
    
         logger.info(f"Успешно обработано файлов: {self.processed_files}")
         logger.info(f"Файлов с ошибками: {self.failed_files}")

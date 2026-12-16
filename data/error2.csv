@@ -1,0 +1,3 @@
+"order_id","person_id","order_date","status","total_amount","currency","payment_method","shipping_method","notes"
+1,2477,"2022-12-31","Delivered","number","GBP","klarna","fedex",""
+"2,62","2024-10-02","Shipped",786.99,"USD","google_pay","pickup_point",""
